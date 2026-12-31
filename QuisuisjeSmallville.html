@@ -560,7 +560,7 @@
     </footer>
 
     <script>
-        const HUB_URL = 'https://lexy-2906.github.io/Smallville/'; // Remplace par l'URL exacte de ton hub Smallville si besoin
+        const HUB_URL = 'https://lexy-2906.github.io/Smallville/' + (window.self !== window.top ? '?v=' + Date.now() : ''); // Remplace par l'URL exacte de ton hub Smallville si besoin
 
         const PIXEL_TIERS = [
             { blockSize: 44, label: 'Palier 1 · Difficile' },
