@@ -83,6 +83,7 @@ let current=null,busy=false,returnCard=null,transitionTimer=0,cleanupTimer=0;
 function showModule(card){
   const id=card.dataset.module,screen=$('module-'+id);
   if(id==='tournoi'){window.location.assign('./TournoiSmallville.html');return;}
+  if(id==='mystere'){window.location.assign('./QuisuisjeSmallville.html');return;}
   if(!screen)return;
   current=id;returnCard=card;
   $('moduleTitle').textContent=card.querySelector('.card-title').textContent;
