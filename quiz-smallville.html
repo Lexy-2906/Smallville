@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LE QUIZ ULTIME // SMALLVILLE 2.0 // LEXY.DEV</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Space+Grotesk:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-void: #05080d;
+            --bg-panel: rgba(9, 15, 24, 0.92);
+            --bg-card: rgba(11, 18, 29, 0.94);
+            --accent-gold: #f5b942;
+            --accent-gold-bright: #fde68a;
+            --accent-gold-deep: #b45309;
+            --krypton-green: #22c55e;
+            --krypton-cyan: #38bdf8;
+            --red-wrong: #ff4d5e;
+            --text-main: #eef4fb;
+            --text-muted: #93a7be;
+            --border-subtle: rgba(148, 184, 224, 0.18);
+            --border-gold: rgba(245, 185, 66, 0.55);
+            --alert-red: #ff2438;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-void);
+            color: var(--text-main);
+            font-family: 'Space Grotesk', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 16px 18px 44px;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(circle at 50% 28%, rgba(245, 185, 66, 0.15), transparent 52%),
+                radial-gradient(circle at 18% 12%, rgba(56, 189, 248, 0.08), transparent 45%),
+                linear-gradient(180deg, #060a11 0%, #05080d 100%);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        #glyphCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0.55;
+        }
+
+        /* --- TOP BAR --- */
+        .top-nav {
+            position: relative;
+            z-index: 600;
+            width: 100%;
+            max-width: 1040px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            padding: 10px 14px;
+            margin-bottom: 16px;
+            background: rgba(8, 13, 21, 0.94);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            backdrop-filter: blur(8px);
+        }
+
+        .nav-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .brand-pill {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            text-decoration: none;
+            color: var(--text-main);
+            padding-right: 6px;
+        }
+
+        .brand-diamond {
+            width: 12px;
+            height: 12px;
+            transform: rotate(45deg);
+            background: var(--krypton-green);
+            box-shadow: 0 0 12px rgba(34, 197, 94, 0.75);
+            flex-shrink: 0;
+        }
+
+        .brand-text strong {
+            display: block;
+            font-size: 0.85rem;
+            letter-spacing: 2px;
+        }
+
+        .brand-text span {
+            display: block;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.65rem;
+            letter-spacing: 1.5px;
+            color: var(--text-muted);
+        }
+
+        .btn-ui {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.78rem;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: var(--text-main);
+            background: rgba(15, 24, 38, 0.95);
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            padding: 8px 12px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+
+        .btn-ui:hover:not(:disabled) {
+            border-color: var(--accent-gold);
+            box-shadow: 0 0 14px rgba(245, 185, 66, 0.28);
+        }
+
+        .btn-ui:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .btn-ui.danger:hover {
+            background: rgba(185, 28, 28, 0.32);
+            border-color: var(--red-wrong);
+        }
+
+        /* --- ENCADRÉ ROUGE CLIGNOTANT --- */
+        .poll-alert-banner {
+            position: relative;
+            z-index: 8;
+            width: 100%;
+            max-width: 780px;
+            padding: 11px 16px;
+            border-radius: 10px;
+            border: 1.5px solid var(--alert-red);
+            background: rgba(70, 8, 16, 0.92);
+            color: #fff;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: clamp(0.86rem, 2vw, 1.04rem);
+            letter-spacing: 2.2px;
+            text-transform: uppercase;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            animation: pollBlink 0.9s infinite alternate;
+        }
+
+        .poll-alert-banner.active { display: flex; }
+
+        .poll-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #ff3b4e;
+            box-shadow: 0 0 12px #ff3b4e;
+            flex-shrink: 0;
+        }
+
+        @keyframes pollBlink {
+            0% { box-shadow: 0 0 8px rgba(255, 36, 56, 0.35); }
+            100% { box-shadow: 0 0 26px rgba(255, 36, 56, 0.92); }
+        }
+
+        .container {
+            position: relative;
+            z-index: 5;
+            width: 100%;
+            max-width: 1040px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .hero-banner {
+            width: 100%;
+            border-radius: 16px;
+            border: 1px solid var(--border-subtle);
+            background:
+                radial-gradient(circle at 82% 35%, rgba(245, 185, 66, 0.24), transparent 46%),
+                linear-gradient(125deg, rgba(8, 14, 24, 0.96), rgba(14, 27, 44, 0.92));
+            padding: 24px 28px;
+            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65);
+        }
+
+        .hero-kicker {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.78rem;
+            letter-spacing: 3px;
+            color: var(--accent-gold-bright);
+            margin-bottom: 6px;
+        }
+
+        .hero-title {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: clamp(2rem, 5vw, 3.1rem);
+            font-weight: 700;
+            letter-spacing: 3px;
+            line-height: 1;
+            color: #fff;
+        }
+
+        .hero-title sup {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.42em;
+            color: var(--accent-gold);
+            margin-left: 4px;
+        }
+
+        .hero-sub {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.82rem;
+            letter-spacing: 4px;
+            color: var(--text-muted);
+            margin-top: 8px;
+            text-transform: uppercase;
+        }
+
+        /* --- RÈGLES --- */
+        #rulesScreen {
+            width: 100%;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-gold);
+            border-radius: 16px;
+            padding: 28px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), inset 0 0 40px rgba(245, 185, 66, 0.07);
+        }
+
+        .rules-list {
+            list-style: none;
+            display: grid;
+            gap: 12px;
+            margin: 18px 0 26px;
+        }
+
+        .rules-list li {
+            background: rgba(6, 11, 18, 0.85);
+            border: 1px solid var(--border-subtle);
+            border-left: 3px solid var(--accent-gold);
+            border-radius: 10px;
+            padding: 14px 16px;
+            color: var(--text-main);
+            font-size: 0.96rem;
+            line-height: 1.5;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-gold-deep), var(--accent-gold));
+            color: #120c02;
+            border: 1px solid rgba(254, 240, 138, 0.8);
+            border-radius: 10px;
+            padding: 13px 26px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            letter-spacing: 1.8px;
+            text-transform: uppercase;
+            cursor: pointer;
+            box-shadow: 0 0 24px rgba(245, 185, 66, 0.35);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 0 34px rgba(245, 185, 66, 0.6);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        /* --- JEU --- */
+        #gameScreen {
+            display: none;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .hud-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-subtle);
+            border-left: 4px solid var(--accent-gold);
+            border-radius: 12px;
+            padding: 14px 18px;
+        }
+
+        .pill {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.84rem;
+            padding: 5px 12px;
+            border-radius: 999px;
+            border: 1px solid var(--border-gold);
+            background: rgba(245, 185, 66, 0.14);
+            color: var(--accent-gold-bright);
+        }
+
+        .stage-card {
+            background: var(--bg-card);
+            border: 1.5px solid var(--border-gold);
+            border-radius: 16px;
+            padding: 26px 22px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.7), inset 0 0 36px rgba(245, 185, 66, 0.08);
+        }
+
+        .question-box {
+            width: 100%;
+            max-width: 780px;
+            background: rgba(6, 11, 18, 0.88);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 24px 20px;
+            text-align: center;
+        }
+
+        .question-text {
+            font-size: clamp(1.2rem, 3vw, 1.72rem);
+            font-weight: 700;
+            color: #fff;
+            line-height: 1.35;
+        }
+
+        .choices-grid {
+            width: 100%;
+            max-width: 780px;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 14px;
+        }
+
+        @media (max-width: 680px) {
+            .choices-grid { grid-template-columns: 1fr; }
+        }
+
+        .choice-btn {
+            border-radius: 14px;
+            padding: 18px 18px;
+            font-size: 1.05rem;
+            font-weight: 700;
+            text-align: left;
+            cursor: pointer;
+            border: 1.5px solid var(--border-subtle);
+            background: rgba(12, 21, 34, 0.92);
+            color: #fff;
+            transition: all 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .choice-label {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.78rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--accent-gold-bright);
+        }
+
+        .choice-btn:hover:not(:disabled) {
+            border-color: var(--accent-gold);
+            box-shadow: 0 0 22px rgba(245, 185, 66, 0.28);
+            transform: translateY(-2px);
+        }
+
+        .choice-btn.correct {
+            border-color: var(--krypton-green);
+            background: rgba(34, 197, 94, 0.22);
+            color: #dcfce7;
+        }
+
+        .choice-btn.wrong {
+            border-color: var(--red-wrong);
+            background: rgba(255, 77, 94, 0.18);
+            color: #ffe4e6;
+        }
+
+        .choice-btn:disabled {
+            cursor: default;
+            opacity: 0.78;
+        }
+
+        .verdict-box {
+            display: none;
+            width: 100%;
+            max-width: 780px;
+            background: rgba(6, 11, 18, 0.92);
+            border: 1px solid var(--accent-gold);
+            border-radius: 12px;
+            padding: 16px 18px;
+            text-align: center;
+        }
+
+        .verdict-box.active { display: block; }
+
+        .verdict-title {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 1rem;
+            letter-spacing: 2.5px;
+            color: var(--accent-gold-bright);
+            text-transform: uppercase;
+            margin-bottom: 6px;
+        }
+
+        .verdict-note {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            line-height: 1.45;
+        }
+
+        .progress-panel {
+            width: 100%;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 12px 16px;
+        }
+
+        .progress-meta {
+            display: flex;
+            justify-content: space-between;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 8px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--accent-gold-deep), var(--accent-gold));
+            transition: width 0.3s ease;
+        }
+
+        /* --- FIN --- */
+        #endScreen {
+            display: none;
+            background: var(--bg-panel);
+            border: 1.5px solid var(--accent-gold);
+            border-radius: 16px;
+            padding: 32px 24px;
+            text-align: center;
+            gap: 16px;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        footer {
+            position: relative;
+            z-index: 5;
+            width: 100%;
+            max-width: 1040px;
+            margin-top: 28px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border-subtle);
+            display: flex;
+            justify-content: space-between;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.72rem;
+            letter-spacing: 2px;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+    <canvas id="glyphCanvas"></canvas>
+
+    <nav class="top-nav">
+        <div class="nav-group">
+            <a class="brand-pill" href="./" title="Accueil hub">
+                <span class="brand-diamond"></span>
+                <span class="brand-text">
+                    <strong>LEXY.DEV</strong>
+                    <span>CRÉÉ PAR LEXY.DEV</span>
+                </span>
+            </a>
+            <a class="btn-ui" id="btnHubHome" href="./">Accueil hub</a>
+        </div>
+        <div class="nav-group">
+            <button class="btn-ui danger" id="btnReset" type="button">Reset</button>
+        </div>
+    </nav>
+
+    <main class="container">
+        <section class="hero-banner">
+            <div class="hero-kicker">— LIVE GAMES HUB • ÉPREUVE FINALE</div>
+            <h1 class="hero-title">SMALLVILLE<sup>2.0</sup></h1>
+            <div class="hero-sub">Kryptonian Edition • Le quiz ultime (20 manches)</div>
+        </section>
+
+        <!-- RÈGLES -->
+        <section id="rulesScreen">
+            <h2>Règles du jeu</h2>
+            <ul class="rules-list">
+                <li>Le quiz se joue en <strong>20 manches</strong> avec 4 choix à chaque question : <strong>Réponse A</strong>, <strong>Réponse B</strong>, <strong>Réponse C</strong> et <strong>Réponse D</strong>.</li>
+                <li>Les questions sont mélangées et la bonne réponse est répartie de façon équilibrée (5 × A, 5 × B, 5 × C, 5 × D) sans répétition deux fois de suite.</li>
+                <li>Clique sur la proposition validée pour révéler la bonne réponse et l'explication, puis passe à la manche suivante.</li>
+            </ul>
+            <button class="btn-primary" id="btnStart" type="button">Lancer le quiz ultime</button>
+        </section>
+
+        <!-- JEU -->
+        <section id="gameScreen">
+            <div class="hud-bar">
+                <div class="pill" id="roundCounter">Manche 1 / 20</div>
+                <div class="pill" id="statusCounter">En attente du vote</div>
+            </div>
+
+            <section class="stage-card">
+                <div class="poll-alert-banner active" id="pollBanner">
+                    <span class="poll-dot"></span>
+                    <span>Votez dans le sondage en haut à gauche</span>
+                    <span class="poll-dot"></span>
+                </div>
+
+                <div class="question-box">
+                    <div class="question-text" id="questionText">—</div>
+                </div>
+
+                <div class="choices-grid" id="choicesGrid"></div>
+
+                <div class="verdict-box" id="verdictBox">
+                    <div class="verdict-title" id="verdictTitle">—</div>
+                    <div class="verdict-note" id="verdictNote">—</div>
+                </div>
+
+                <button class="btn-primary" id="btnNextRound" type="button" disabled>Manche suivante</button>
+            </section>
+
+            <div class="progress-panel">
+                <div class="progress-meta">
+                    <span id="progressText">Progression : 0 / 20 manches</span>
+                    <span id="pctText">0%</span>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- FIN -->
+        <section id="endScreen">
+            <div class="hero-kicker">SESSION TERMINÉE</div>
+            <h2 style="font-size: 2rem;">Les 20 manches du quiz ultime sont terminées</h2>
+            <button class="btn-primary" id="btnReplay" type="button">Rejouer</button>
+        </section>
+    </main>
+
+    <footer>
+        <span>SMALLVILLE</span>
+        <span>LEXY.DEV</span>
+    </footer>
+
+    <script>
+        const hubUrl = new URL('./', window.location.href);
+        if (window.self !== window.top) hubUrl.searchParams.set('v', Date.now().toString());
+        const HUB_URL = hubUrl.href;
+        const CHOICE_LABELS = ['Réponse A', 'Réponse B', 'Réponse C', 'Réponse D'];
+
+        const DEFAULT_QUESTIONS = [
+            { question: 'Dans quel État américain se situe la ville de Smallville ?', correct: 'Le Kansas', distractors: ['Le Texas', 'L’Ohio', 'Le Nebraska'], note: 'La ferme des Kent se trouve au Kansas.' },
+            { question: 'Quel objet permet à Clark de communiquer avec Jor-El dans la Forteresse ?', correct: 'Un cristal kryptonien', distractors: ['Un anneau de plomb', 'Une montre en or', 'Un disque de LuthorCorp'], note: 'Les cristaux activent la Forteresse de Solitude.' },
+            { question: 'Quelle est la couleur de la kryptonite qui fait perdre ses pouvoirs à Clark ?', correct: 'La kryptonite bleue', distractors: ['La kryptonite verte', 'La kryptonite rouge', 'La kryptonite noire'], note: 'La kryptonite bleue neutralise temporairement ses capacités.' },
+            { question: 'Quel journal étudiant Chloe Sullivan dirige-t-elle au lycée ?', correct: 'La Torche (The Torch)', distractors: ['Le Planet', 'Le Ledger', 'L’Étoile de Smallville'], note: 'Elle y enquête sur les phénomènes liés aux météores.' },
+            { question: 'Quel est le prénom du père adoptif de Clark ?', correct: 'Jonathan', distractors: ['Lionel', 'Jor-El', 'Gabriel'], note: 'Jonathan et Martha Kent élèvent Clark.' },
+            { question: 'Quel héros rejoint Clark sous l’identité de Green Arrow ?', correct: 'Oliver Queen', distractors: ['Barry Allen', 'Arthur Curry', 'Victor Stone'], note: 'Il fonde l’équipe de justiciers avec Clark.' },
+            { question: 'En quelle saison Lois Lane arrive-t-elle dans la série ?', correct: 'Saison 4', distractors: ['Saison 1', 'Saison 2', 'Saison 6'], note: 'Elle apparaît dès le début de la saison 4.' },
+            { question: 'Quel personnage dirige LuthorCorp après le départ de Lex ?', correct: 'Tess Mercer', distractors: ['Pete Ross', 'Morgan Edge', 'Perry White'], note: 'Elle prend la tête de l’entreprise en saison 8.' },
+            { question: 'Quelle société secrète relie notamment les familles Luthor, Queen et Teague ?', correct: 'Veritas', distractors: ['Cadmus', 'Checkmate', 'Kord'], note: 'La société Veritas avait anticipé l’arrivée du Voyageur.' },
+            { question: 'Quelle est la nature exacte de Brainiac dans Smallville ?', correct: 'Une intelligence artificielle extraterrestre', distractors: ['Un clone de Lionel', 'Un sorcier terrien', 'Un agent du gouvernement'], note: 'Il manipule la technologie kryptonienne.' },
+            { question: 'Quel effet principal a la kryptonite rouge sur Clark ?', correct: 'Elle lève ses inhibitions', distractors: ['Elle le rend aveugle', 'Elle gèle son corps', 'Elle efface sa mémoire'], note: 'Sous kryptonite rouge, Clark devient impulsif et imprévisible.' },
+            { question: 'Quel est le prénom de la cousine de Clark arrivée en saison 7 ?', correct: 'Kara', distractors: ['Lara', 'Faora', 'Alura'], note: 'Kara Zor-El est Supergirl.' },
+            { question: 'Quel lieu sert de quartier général de renseignements à Chloe ?', correct: 'Watchtower', distractors: ['Le Talon', 'Métropolis Nord', 'Star Labs'], note: 'Elle coordonne l’équipe depuis Watchtower.' },
+            { question: 'Quel événement marque l’enfance de Lex et provoque sa calvitie ?', correct: 'La pluie de météorites de 1989', distractors: ['Un incendie au manoir', 'Un accident de train', 'Une expérience de Zod'], note: 'L’onde de choc de la pluie de météorites en 1989 dans le champ de maïs.' },
+            { question: 'Quel surnom est associé à Bart Allen ?', correct: 'Impulse', distractors: ['Booster', 'Cyborg', 'Aquaman'], note: 'Il est l’un des premiers rapides croisés par Clark.' },
+            { question: 'Qui devient le rédacteur en chef emblématique du Daily Planet ?', correct: 'Perry White', distractors: ['Lionel Luthor', 'Sam Lane', 'Milton Fine'], note: 'Il reprend la direction de la rédaction à Metropolis.' },
+            { question: 'Quel métal bloque la vision rayons X de Clark ?', correct: 'Le plomb', distractors: ['Le titane', 'Le cuivre', 'L’argent'], note: 'Le plomb empêche son regard de traverser les surfaces.' },
+            { question: 'Quel café de Smallville appartient un temps à Lana Lang ?', correct: 'Le Talon', distractors: ['Le Luthor Lounge', 'Le Daily Cup', 'La Grange'], note: 'Un lieu de rendez-vous central des premières saisons.' },
+            { question: 'Quel général kryptonien est au cœur des arcs de la saison 9 ?', correct: 'Zod', distractors: ['Darkseid', 'Bizarro', 'Mongul'], note: 'Les clones kandoriens et Zod dominent la saison 9.' },
+            { question: 'Combien de saisons compte au total la série Smallville ?', correct: '10 saisons', distractors: ['7 saisons', '8 saisons', '12 saisons'], note: 'La série s’achève à la fin de la saison 10 en 2011.' }
+        ];
+
+        let rounds = [];
+        let roundIndex = 0;
+        let answeredIndex = null;
+
+        document.querySelectorAll('a[href="./"]').forEach(el => {
+            el.setAttribute('href', HUB_URL);
+        });
+
+        function shuffle(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function buildBalancedSlots(total) {
+            const pool = Array.from({ length: total }, (_, i) => i % 4);
+            for (let attempt = 0; attempt < 50; attempt++) {
+                const candidate = shuffle(pool);
+                let ok = true;
+                for (let i = 1; i < candidate.length; i++) {
+                    if (candidate[i] === candidate[i - 1]) {
+                        ok = false;
+                        break;
+                    }
+                }
+                if (ok) return candidate;
+            }
+            return [2, 0, 3, 1, 0, 2, 1, 3, 2, 1, 0, 3, 1, 2, 3, 0, 3, 1, 2, 0].slice(0, total);
+        }
+
+        function buildAlternatingRounds(source) {
+            const base = shuffle(source).slice(0, 20);
+            const slots = buildBalancedSlots(base.length);
+
+            return base.map((item, idx) => {
+                const correctSlot = slots[idx];
+                const distractors = shuffle([...item.distractors]);
+                const options = new Array(4);
+                options[correctSlot] = item.correct;
+
+                let d = 0;
+                for (let slot = 0; slot < 4; slot++) {
+                    if (slot === correctSlot) continue;
+                    options[slot] = distractors[d++] || '';
+                }
+
+                return {
+                    question: item.question,
+                    options,
+                    correctIndex: correctSlot,
+                    note: item.note
+                };
+            });
+        }
+
+        function setScreens(mode) {
+            document.getElementById('rulesScreen').style.display = mode === 'rules' ? 'block' : 'none';
+            document.getElementById('gameScreen').style.display = mode === 'game' ? 'flex' : 'none';
+            document.getElementById('endScreen').style.display = mode === 'end' ? 'flex' : 'none';
+            document.getElementById('pollBanner').classList.toggle('active', mode === 'game');
+        }
+
+        function renderRound() {
+            const q = rounds[roundIndex];
+            const total = rounds.length;
+            const answered = answeredIndex !== null;
+
+            document.getElementById('roundCounter').textContent = `Manche ${roundIndex + 1} / ${total}`;
+            document.getElementById('statusCounter').textContent = answered ? 'Réponse révélée' : 'En attente du vote';
+            document.getElementById('questionText').textContent = q.question;
+
+            const grid = document.getElementById('choicesGrid');
+            grid.innerHTML = q.options.map((opt, idx) => {
+                let cls = 'choice-btn';
+                if (answered) {
+                    if (idx === q.correctIndex) cls += ' correct';
+                    else if (idx === answeredIndex) cls += ' wrong';
+                }
+                return `
+                    <button class="${cls}" data-idx="${idx}" type="button" ${answered ? 'disabled' : ''}>
+                        <span class="choice-label">${CHOICE_LABELS[idx]}</span>
+                        <span>${opt}</span>
+                    </button>
+                `;
+            }).join('');
+
+            grid.querySelectorAll('.choice-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    if (answeredIndex !== null) return;
+                    answeredIndex = Number(btn.dataset.idx);
+                    renderRound();
+                });
+            });
+
+            const verdictBox = document.getElementById('verdictBox');
+            const nextBtn = document.getElementById('btnNextRound');
+            verdictBox.classList.toggle('active', answered);
+            nextBtn.disabled = !answered;
+            nextBtn.textContent = roundIndex + 1 >= total ? 'Terminer' : 'Manche suivante';
+
+            if (answered) {
+                const goodLabel = CHOICE_LABELS[q.correctIndex];
+                document.getElementById('verdictTitle').textContent = `Bonne réponse : ${goodLabel} — ${q.options[q.correctIndex]}`;
+                document.getElementById('verdictNote').textContent = q.note || '';
+            }
+
+            const doneCount = answered ? roundIndex + 1 : roundIndex;
+            const pct = Math.round((doneCount / total) * 100);
+            document.getElementById('progressFill').style.width = `${pct}%`;
+            document.getElementById('progressText').textContent = `Progression : ${doneCount} / ${total} manches`;
+            document.getElementById('pctText').textContent = `${pct}%`;
+        }
+
+        function startGame() {
+            rounds = buildAlternatingRounds(DEFAULT_QUESTIONS);
+            roundIndex = 0;
+            answeredIndex = null;
+            setScreens('game');
+            renderRound();
+        }
+
+        function resetGame() {
+            rounds = [];
+            roundIndex = 0;
+            answeredIndex = null;
+            setScreens('rules');
+        }
+
+        function drawGlyphs() {
+            const canvas = document.getElementById('glyphCanvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.strokeStyle = 'rgba(148, 184, 224, 0.14)';
+            ctx.lineWidth = 1;
+            const step = 64;
+            for (let y = 24; y < canvas.height; y += step) {
+                for (let x = 24; x < canvas.width; x += step) {
+                    if ((x + y) % 3 === 0) {
+                        ctx.beginPath();
+                        ctx.moveTo(x, y - 6);
+                        ctx.lineTo(x + 6, y);
+                        ctx.lineTo(x, y + 6);
+                        ctx.lineTo(x - 6, y);
+                        ctx.closePath();
+                        ctx.stroke();
+                    }
+                }
+            }
+        }
+
+        document.getElementById('btnStart').addEventListener('click', startGame);
+        document.getElementById('btnReplay').addEventListener('click', startGame);
+        document.getElementById('btnReset').addEventListener('click', resetGame);
+        document.getElementById('btnNextRound').addEventListener('click', () => {
+            if (roundIndex + 1 < rounds.length) {
+                roundIndex += 1;
+                answeredIndex = null;
+                renderRound();
+            } else {
+                setScreens('end');
+            }
+        });
+
+        window.addEventListener('resize', drawGlyphs);
+        drawGlyphs();
+        setScreens('rules');
+    </script>
+</body>
+</html>
